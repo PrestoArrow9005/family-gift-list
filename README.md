@@ -25,6 +25,27 @@ A private gift-list website for your family. It's free to run.
 
 None of these need a credit card for what this site uses.
 
+### Quicker: let an AI assistant do most of it
+
+If you use an AI assistant that can connect to your accounts (for example **Claude** with its **Supabase** and **GitHub**
+connectors, or Claude Code), it can do steps 2–4 and 7 for you in a few minutes. It creates the database,
+runs `setup.sql`, fills in `config.js` and starts the keepalive. You still do step 1 and step 5 (Render)
+yourself, and click to approve anything it asks.
+
+1. Do **step 1** below (make your own copy), and connect the assistant to your GitHub and Supabase accounts.
+2. Give it this message, with your name and repository filled in:
+
+   > Set up the Family Gift List in my GitHub repository **OWNER/REPO**, following its README.
+   > Create a new free Supabase project, run `supabase/setup.sql` in it with the admin name **YOUR NAME**,
+   > then put the project URL and publishable key in `public/config.js` and commit it.
+   > Don't show me the `#k=` admin code in the chat. Save it to a file I can open, or tell me the SQL to get it myself.
+   > Then run the keepalive workflow and tell me when it's green.
+
+3. Do **step 5** (Render) yourself, then **step 6** to open your admin link.
+
+The `#k=` code is a password to your site. That's why the message asks the assistant not to repeat it in the chat.
+If it does show up, you can make a new one any time: Admin → **New link** next to your name.
+
 ---
 
 ## Setup, step by step
