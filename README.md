@@ -6,7 +6,8 @@ A private gift-list website for your family. It's free to run.
 - Others tick off ("claim") what they'll buy, so nobody doubles up.
 - **You never see what's been claimed on your own list.** That rule is enforced by the database, not just hidden on screen.
 - You can add **secret gift ideas** to someone else's list. Everyone except that person can see them.
-- There's a birthday calendar with countdowns.
+- There's a birthday calendar with countdowns, plus anniversaries and other family dates.
+  A birthday can be saved with no year, or with only a year.
 - Pages update live, so a claim shows up on everyone's screen straight away.
 - Dark and light themes. Christmas colours show from 31 October to 26 December.
 
@@ -139,6 +140,8 @@ Open the **Admin** tab:
 - ⚠ The Admin tab also shows what's been bought **for you**. Avoid it before your birthday or Christmas if you like surprises.
 - **🛡 Security log:** if anyone pokes at the site with a wrong link or tries the fake admin pages, it's recorded here. A red number appears on the Admin tab when there's something new.
 - **Download backup** (bottom of the Admin tab): saves everything to a file.
+- **Other celebratory dates** (anniversaries, etc.): add, rename and change them in Admin. They appear in a dropdown under the
+  birthday list and as purple dots on the calendar. A date can be just a year if you don't know the day.
 
 **Birthdays of relatives who won't have a list** (grandparents, etc.) can be added to the birthday calendar in Supabase → **SQL Editor**:
 
@@ -146,6 +149,19 @@ Open the **Admin** tab:
 insert into extra_birthdays (name, birthday) values ('Grandad', '1950-06-15');
 -- no year known? use 0004 as the year:  ('Aunty Sue', '0004-04-29')
 ```
+
+## Updating to a new version
+
+New versions are listed on this project's **Releases** page. To update a site you've already set up:
+
+1. **Website:** in your copy on GitHub, replace the files in the `public` folder with the new version's ones,
+   **except `config.js`** (keep yours, with your Supabase address and key). The easy way: download the new
+   release's zip, then in your copy on GitHub open `public` → **Add file → Upload files**, drag in everything
+   from the zip's `public` folder except `config.js`, and **Commit changes**. Render updates the site by itself.
+2. **Database:** if the release has an `upgrade-….sql` file, paste it into Supabase → **SQL Editor** → **Run**, once.
+   - **v1.0 → v1.1:** run `supabase/upgrade-1.1.sql`.
+
+Do the database step first if there is one: the new website expects it.
 
 ## A new year
 
@@ -183,7 +199,9 @@ To change the site's name, edit the two `Family Gift List` lines in `public/inde
 - **Links:** each personal link's secret sits after the `#`. Browsers never send that part to any server or link-preview bot. The site sends it to the database with every request, and the database decides what that person may see.
 - **Privacy:** claims live in their own table, and you can't even read the claims on your own gifts. Search engines are told to stay away.
 - **Files:**
-  - `supabase/setup.sql`: everything in one go. The separate `schema.sql`, `honeypot.sql`, `take_over_claim.sql` and `birthdays.sql` are the same pieces, for reading.
+  - `supabase/setup.sql`: everything in one go. The separate `schema.sql`, `honeypot.sql`, `take_over_claim.sql`, `birthdays.sql`,
+    `celebrations.sql`, `birth_year.sql` and `celebration_year.sql` are the same pieces, for reading.
+  - `supabase/upgrade-1.1.sql`: brings a v1.0 database up to v1.1.
   - `supabase/rls-test.sql`: the privacy self-test.
   - `public/app.js`: the whole website.
   - `public/config.js`: your two Supabase values.

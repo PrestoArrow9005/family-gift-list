@@ -19,7 +19,8 @@ const db = createClient(SUPABASE_URL, SUPABASE_KEY, {
 });
 
 const $ = (sel) => document.querySelector(sel);
-let me = null, people = [], items = [], links = [], incidents = [], extras = []; // extras: birthdays-only relatives
+let me = null, people = [], items = [], links = [], incidents = [], extras = [], events = []; // extras: birthdays-only relatives; events: other celebratory dates
+let eventsOpen = false; // the "Other celebratory dates" dropdown stays open across redraws
 // The open page survives a refresh (per browser tab, via sessionStorage).
 let tab = sessionStorage.getItem('tab') || 'mine', editing = null, adminPerson = null, picked = [], ideaFor = null; // picked: highlighted on the Birthdays page
 
@@ -43,23 +44,26 @@ function say(text) {
   say.timer = setTimeout(() => ($('#msg').textContent = ''), 4000);
 }
 
-// Runs a change, tells everyone else's open copy of the site, then reloads.
+// Runs a change, tells everyone else's open copy of the site, then reloads. Success is silent:
+// messages only for errors, clashes and things that didn't save.
+// `noteMsg`: a warning shown even on success (e.g. your edit replaced someone else's).
 // `goneMsg`: shown when the query (which must end in .select()) touched nothing, i.e. someone got there first.
-async function run(query, okMsg, goneMsg) {
+async function run(query, noteMsg, goneMsg) {
   const { data, error } = await query;
   if (error) say(`Sorry, that didn't work: ${error.message}`);
   else if (goneMsg && Array.isArray(data) && !data.length) say(goneMsg);
-  else { if (okMsg) say(okMsg); ping(); }
+  else { if (noteMsg) say(noteMsg); ping(); }
   await load();
 }
 
 // Fetches everything this person may see. false = couldn't reach the database.
 async function fetchAll() {
-  const [who, ppl, its, ext] = await Promise.all([
+  const [who, ppl, its, ext, cel] = await Promise.all([
     db.rpc('whoami'),
-    db.from('members').select('id,name,birthday').order('name'),
+    db.from('members').select('id,name,birthday,birth_year').order('name'),
     db.from('items').select('*, claims(claimer_id, created_at)').order('created_at'),
     db.from('extra_birthdays').select('id,name,birthday'),
+    db.from('celebrations').select('id,title,date,year'),
   ]);
   if (who.error || ppl.error || its.error) return false;
   me = who.data[0] ?? null;
@@ -67,6 +71,8 @@ async function fetchAll() {
   people = ppl.data;
   items = its.data;
   extras = (ext.data ?? []).map((x) => ({ ...x, id: `x${x.id}` })); // string ids never clash with members'
+  // Shaped like a person so the Birthdays page can list and mark them the same way.
+  events = (cel.data ?? []).map((c) => ({ id: `c${c.id}`, dbId: c.id, name: c.title, birthday: c.date, year: c.year, event: true }));
   if (me.is_admin) {
     const [l, inc] = await Promise.all([
       db.rpc('member_links'),
@@ -159,7 +165,7 @@ function renderTabs() {
     ariaCurrent: id === tab ? 'page' : null,
     onclick: () => goTo(id),
   }, label,
-  id === 'others' && fresh > 0 && h('span', { className: 'badge', ariaLabel: `${fresh} new` }, String(fresh)),
+  id === 'others' && fresh > 0 && h('span', { className: 'badge', ariaLabel: `${fresh} new` }, 'new'),
   id === 'admin' && alerts > 0 && h('span', { className: 'badge alert', ariaLabel: `${alerts} new security incidents` }, String(alerts)))));
 }
 
@@ -191,11 +197,11 @@ function markSeen(el) {
   el.classList.remove('new');
   watcher.unobserve(el);
   renderTabs();
-  // Count down this person's chip badge too.
+  // Drop this person's chip badge once nothing of theirs is new.
   const owner = items.find((i) => `item-${i.id}` === el.id)?.owner_id;
   const badge = document.querySelector(`#chip-${owner} .badge`);
   const left = items.filter((i) => i.owner_id === owner && isNew(i)).length;
-  if (badge && left) badge.textContent = String(left); else badge?.remove();
+  if (badge && !left) badge.remove(); else badge?.setAttribute('aria-label', `${left} new`);
 }
 document.addEventListener('visibilitychange', watchNew);
 
@@ -211,7 +217,7 @@ function userMenu() {
       themeButtons.forEach((b, i) => { b.ariaPressed = String(i === ['system', 'dark', 'light'].indexOf(id)); });
     } }, label));
   const themeButton = h('div', { className: 'theme-switch', role: 'group', ariaLabel: 'Theme' }, themeButtons);
-  const bday = birthdayFields(people.find((p) => p.id === me.id)?.birthday, 'Your birthday');
+  const bday = birthdayFields(bdayOf(people.find((p) => p.id === me.id)), 'Your birthday');
   const rename = h('form', {},
     h('label', {}, 'Your name', h('input', { name: 'name', required: true, maxLength: 60, value: me.name })),
     h('div', { className: 'bday-field' }, h('span', {}, 'Your birthday (year optional)'), bday),
@@ -221,7 +227,7 @@ function userMenu() {
     const f = new FormData(rename);
     const name = f.get('name').trim(), birthday = bday.read();
     if (birthday === undefined) return say(BDAY_HELP);
-    if (name) run(db.from('members').update({ name, birthday }).eq('id', me.id), 'Saved');
+    if (name) run(db.from('members').update({ name, ...bdaySave(birthday) }).eq('id', me.id));
   };
   const panel = h('div', { className: 'menu-panel', hidden: true }, themeButton, rename);
   const toggle = h('button', { className: 'tab', ariaExpanded: 'false', ariaHasPopup: 'true' }, `${me.name} ▾`);
@@ -290,10 +296,10 @@ function itemCard(item, ...extras) {
 async function saveEdit(item, v) {
   const gone = 'Too late: that gift was removed before your change saved.';
   const first = await db.from('items').update(v).eq('id', item.id).eq('updated_at', item.updated_at).select('id');
-  if (first.error || first.data.length) return run(Promise.resolve(first), 'Saved');
+  if (first.error || first.data.length) return run(Promise.resolve(first));
   if (!(await db.from('items').select('id').eq('id', item.id)).data?.length) { say(gone); return load(); }
   run(db.from('items').update(v).eq('id', item.id).select('id'),
-    'Saved. Someone else changed this gift while you were editing; your version replaced theirs.', gone);
+    'Someone else changed this gift while you were editing; your version replaced theirs.', gone);
 }
 
 const editButton = (item) => h('button', { className: 'icon', ariaLabel: 'Edit', title: 'Edit', onclick: () => { editing = item.id; render(); } }, '✎');
@@ -319,10 +325,10 @@ function confirmButton(label, action, className = 'quiet', name = label) {
 }
 
 // Deletes for good (no trash); any claim on it goes too.
-const removeButton = (item) => confirmButton('✕', () => run(db.from('items').delete().eq('id', item.id).select('id'), 'Removed', 'Someone already removed that one.'), 'icon', 'Remove');
+const removeButton = (item) => confirmButton('✕', () => run(db.from('items').delete().eq('id', item.id).select('id'), null, 'Someone already removed that one.'), 'icon', 'Remove');
 const unclaimButton = (item) => h('button', {
   className: 'quiet',
-  onclick: () => run(db.from('claims').delete().eq('item_id', item.id).select('item_id'), 'Unclaimed', 'That was already unclaimed.'),
+  onclick: () => run(db.from('claims').delete().eq('item_id', item.id).select('item_id'), null, 'That was already unclaimed.'),
 }, 'Undo');
 
 // ── My list: only what I added myself, never any claim info ─────────────
@@ -333,7 +339,7 @@ function myList() {
     birthdayNudges(),
     h('h2', {}, 'My List'),
     h('p', { className: 'hint' }, "Add what you'd like. You'll never see what's been bought."),
-    itemForm('Add to my list', (v) => run(db.from('items').insert({ ...v, owner_id: me.id }), 'Added')),
+    itemForm('Add to my list', (v) => run(db.from('items').insert({ ...v, owner_id: me.id }))),
     h('ul', { className: 'notes compact' }, mine.map((i) => itemCard(i, h('div', { className: 'row' }, editButton(i), removeButton(i))))),
     !mine.length && h('p', { className: 'hint' }, 'Nothing here yet.'));
 }
@@ -351,7 +357,7 @@ function othersLists() {
     full.length > 1 && h('nav', { className: 'jump', ariaLabel: 'Jump to a list' }, others.map((p) => {
       const fresh = items.filter((i) => i.owner_id === p.id && isNew(i)).length;
       return h('button', { className: 'chip', id: `chip-${p.id}`, onclick: () => showList(p.id) },
-        p.name, fresh > 0 && h('span', { className: 'badge', ariaLabel: `${fresh} new` }, String(fresh)));
+        p.name, fresh > 0 && h('span', { className: 'badge', ariaLabel: `${fresh} new` }, 'new'));
     })),
     full.map((p) => theirList(p.id)),
     empty.length > 0 && h('section', { className: 'person', id: 'no-gifts' },
@@ -362,7 +368,7 @@ function othersLists() {
       ideaFor === null
         ? h('p', { className: 'hint' }, 'Tap a name to add a secret idea for them.')
         : [h('p', { className: 'hint' }, `Secret idea for ${nameOf(ideaFor)}. Everyone except ${nameOf(ideaFor)} will see it.`),
-          itemForm('Add idea', (v) => run(db.from('items').insert({ ...v, owner_id: ideaFor }), 'Idea added'))]));
+          itemForm('Add idea', (v) => run(db.from('items').insert({ ...v, owner_id: ideaFor })))]));
 }
 
 // Opens Others' lists at this person (an empty list opens its "add idea" form instead).
@@ -402,14 +408,14 @@ function theirList(id) {
     h('details', {},
       h('summary', {}, `Add a secret idea for ${who}`),
       h('p', { className: 'hint' }, `Everyone except ${who} will see it.`),
-      itemForm('Add idea', (v) => run(db.from('items').insert({ ...v, owner_id: id }), 'Idea added'))));
+      itemForm('Add idea', (v) => run(db.from('items').insert({ ...v, owner_id: id })))));
 }
 
 // Two people tapping "I'll get this" at once: the database keeps one claim per gift, so the second
 // insert fails. Re-read and tell the loser who won (or that the gift is gone).
 async function claimGift(item, who) {
   const { error } = await db.from('claims').insert({ item_id: item.id });
-  if (!error) { say("Got it, that one's yours to buy"); ping(); return load(); }
+  if (!error) { ping(); return load(); }
   await load();
   const now = items.find((i) => i.id === item.id), c = now && claimOf(now);
   say(!now ? `Too late: "${item.title}" was just removed from ${who}'s list.`
@@ -441,7 +447,6 @@ async function takeOver(item, claim) {
     await load();
     return say(error ? `Sorry, that didn't work: ${error.message}` : `Too late: "${item.title}" was just removed.`);
   }
-  say(`"${item.title}" is yours to get now. ${nameOf(claim.claimer_id)} will be told.`);
   ping();
   load();
 }
@@ -509,7 +514,11 @@ function dayKey(birthday, year) {
 // No year is stored as year 0004 (a leap year, so 29 Feb is allowed); ageTurning() treats any year
 // before 1900 as unknown, so ages are simply left out.
 const NO_YEAR = '0004';
-const BDAY_HELP = 'Birthday needs a day and a month that exist (the year is optional, 1900 to this year).';
+const BDAY_HELP = 'Birthday needs a day and a month that exist, or just a year (years 1900 to this year).';
+// A birthday as the date boxes see it: 'YYYY-MM-DD', just 'YYYY' (day and month unknown), or null.
+const bdayOf = (p) => p?.birthday ?? (p?.birth_year ? String(p.birth_year) : null);
+// The columns to save for a value from the boxes: a year on its own goes in birth_year.
+const bdaySave = (v) => (v && !v.includes('-') ? { birthday: null, birth_year: Number(v) } : { birthday: v, birth_year: null });
 function birthdayFields(birthday, name) {
   const [y, m, d] = birthday ? birthday.split('-').map(Number) : [];
   const pick = (label, opts, current) => h('select', { ariaLabel: `${name}: ${label.toLowerCase()}` },
@@ -522,10 +531,14 @@ function birthdayFields(birthday, name) {
     ariaLabel: `${name}: year (optional)`, value: y >= 1900 ? String(y) : '',
   });
   const box = h('span', { className: 'bday-fields', role: 'group', ariaLabel: name }, day, month, year);
-  // 'YYYY-MM-DD', null when all three are empty, or undefined when incomplete or impossible (don't save).
+  // 'YYYY-MM-DD', 'YYYY' (year only), null when all three are empty, or undefined when incomplete or impossible.
   box.read = () => {
     const dd = Number(day.value), mm = Number(month.value), yy = year.value.trim();
     if (!dd && !mm && !yy) return null;
+    if (!dd && !mm) { // year only
+      const yr = Number(yy);
+      return Number.isInteger(yr) && yr >= 1900 && yr <= new Date().getFullYear() ? String(yr) : undefined;
+    }
     if (!dd || !mm) return undefined;
     const yr = yy ? Number(yy) : 2004; // check the day against a leap year when there's no year
     if (yy && !(Number.isInteger(yr) && yr >= 1900 && yr <= new Date().getFullYear())) return undefined;
@@ -534,20 +547,38 @@ function birthdayFields(birthday, name) {
   };
   return box;
 }
-// Admin rows save when focus leaves all three boxes (not on every change: a year is typed digit by digit).
-function adminBirthday(p) {
-  const current = () => people.find((x) => x.id === p.id)?.birthday ?? null;
-  const box = birthdayFields(current(), `${p.name}'s birthday`);
+// Admin rows save as soon as the date is complete: a day/month pick saves at once, the year when its box is left
+// ('change', not 'input', so a year isn't saved digit by digit). Leaving it half-done shows the help.
+const bdayDrafts = new Map(); // row key → [day, month, year] typed in Admin but not saved yet
+// key: survives redraws (member id, or 'c3' for a celebration); current(): saved value; save(value): runs the update.
+// canClear: whether emptying all three boxes is a valid value (a birthday can be removed; a celebration needs a date).
+function adminDateBoxes(key, label, current, save, help, canClear = true) {
+  const box = birthdayFields(current(), label);
   box.classList.add('bday');
+  const fields = [...box.querySelectorAll('select, input')];
+  bdayDrafts.get(key)?.forEach((v, i) => { fields[i].value = v; });
+  const value = () => { const v = box.read(); return v === null && !canClear ? undefined : v; };
+  box.addEventListener('input', () => bdayDrafts.set(key, fields.map((f) => f.value)));
+  box.addEventListener('change', () => {
+    const v = value();
+    if (v === undefined) return; // not finished yet
+    bdayDrafts.delete(key); // valid: saved below (or unchanged), so the database copy is the truth again
+    if (v !== current()) save(v);
+  });
   box.addEventListener('focusout', (e) => {
-    if (box.contains(e.relatedTarget)) return;
-    const birthday = box.read();
-    if (birthday === undefined) return say(`${p.name}: ${BDAY_HELP}`);
-    if (birthday !== current()) run(db.from('members').update({ birthday }).eq('id', p.id), `Birthday saved for ${p.name}`);
+    if (!box.contains(e.relatedTarget) && value() === undefined) say(`${label}: ${help}`);
   });
   box.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.target.blur(); });
   return box;
 }
+const adminBirthday = (p) => adminDateBoxes(p.id, `${p.name}'s birthday`,
+  () => bdayOf(people.find((x) => x.id === p.id)),
+  (v) => run(db.from('members').update(bdaySave(v)).eq('id', p.id)), BDAY_HELP);
+const CEL_HELP = 'The date needs a day and a month, or just a year.';
+const adminEventDate = (e) => adminDateBoxes(e.id, e.name,
+  () => { const c = events.find((x) => x.id === e.id); return c?.birthday ?? (c?.year ? String(c.year) : null); },
+  (v) => { const { birthday: date, birth_year: year } = bdaySave(v); run(db.from('celebrations').update({ date, year }).eq('id', e.dbId)); },
+  CEL_HELP, false);
 const fmtDay = (d) => d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 const monthDay = (birthday) => birthday.split('-').slice(1).map(Number); // [month 1-12, day]
 // "Turns 21 tomorrow" / "Turns 27 in 108 days"; just "Tomorrow" when the age is unknown.
@@ -561,12 +592,16 @@ function birthdaysView() {
   const withBday = [...people, ...extras].filter((p) => p.birthday).map((p) => ({ ...p, days: daysUntil(p.birthday, today) }));
   const mine = withBday.find((p) => p.id === me.id);
   const soonest = [...withBday].sort((a, b) => a.days - b.days || a.name.localeCompare(b.name));
-  const missing = people.filter((p) => !p.birthday);
+  const missing = people.filter((p) => !p.birthday && !p.birth_year);
+  const yearOnly = people.filter((p) => !p.birthday && p.birth_year);
+  const undated = events.filter((e) => !e.birthday); // year only: listed, but no countdown or dot
+  const dated = events.filter((e) => e.birthday).map((e) => ({ ...e, days: daysUntil(e.birthday, today) }))
+    .sort((a, b) => a.days - b.days || a.name.localeCompare(b.name));
 
   // Which names fall on each day of this year, keyed by "month-day".
   const year = today.getFullYear(), t0 = startOfDay(today).getTime();
   const onDay = new Map();
-  for (const p of withBday) {
+  for (const p of [...withBday, ...dated]) {
     const k = dayKey(p.birthday, year);
     onDay.set(k, [...(onDay.get(k) ?? []), p]);
   }
@@ -588,13 +623,19 @@ function birthdaysView() {
     return h('li', { className: cls, ...clickable([p.id], `Highlight ${p.name} on the calendar`) },
       h('strong', {}, isMe ? `${p.name} (you)` : p.name),
       h('span', { className: 'meta' }, fmtDay(new Date(2000, monthDay(p.birthday)[0] - 1, monthDay(p.birthday)[1]))),
-      h('span', { className: p.days <= 7 ? 'soon' : 'meta' }, countdown(p.days, age)));
+      h('span', { className: p.days <= 7 ? 'soon' : 'meta' }, p.event ? eventCountdown(p.days, age) : countdown(p.days, age)));
   };
 
   return h('section', {},
     h('h2', {}, 'Birthdays'),
     !mine && h('p', { className: 'hint' }, 'Add your own birthday from the menu under your name (top right).'),
     h('ul', {}, soonest.map(row)),
+    h('details', { className: 'events', open: eventsOpen, ontoggle: (e) => { eventsOpen = e.target.open; } },
+      h('summary', {}, `Other celebratory dates${events.length ? ` (${events.length})` : ''}`),
+      dated.length > 0 && h('ul', {}, dated.map(row)),
+      undated.length > 0 && h('p', { className: 'hint' },
+        `Date not known yet: ${undated.map((e) => `${e.name} (${e.year})`).join(', ')}.`),
+      !events.length && h('p', { className: 'hint' }, me.is_admin ? 'None yet. Add anniversaries and other dates in Admin.' : 'None yet.')),
     h('h3', {}, String(year)),
     h('div', { className: 'dots', ariaLabel: `Calendar of ${year} with birthdays marked; today is highlighted` },
       // Day numbers along the top, in the same 31 columns as the dots.
@@ -606,14 +647,23 @@ function birthdaysView() {
         h('div', { className: 'dot-days' }, r.days.map((day) => {
           const who = onDay.get(`${day.getMonth()}-${day.getDate()}`);
           const when = day.getTime() === t0 ? 'today' : day.getTime() < t0 && 'past';
-          const cls = ['dot', who && 'bday', who?.some((p) => p.id === me.id) && 'mine', when,
+          const cls = ['dot', who && 'bday', who?.every((p) => p.event) && 'event', who?.some((p) => p.id === me.id) && 'mine', when,
             who?.some((p) => picked.includes(p.id)) && 'selected'].filter(Boolean).join(' ');
           const label = `${fmtDay(day)}${who ? ': ' + who.map((p) => p.name).join(', ') : ''}`;
           return h('span', { className: cls, title: label, ...(who && clickable(who.map((p) => p.id), label)) },
             who ? who[0].name[0] : '');
         }))))),
+    yearOnly.length > 0 && h('p', { className: 'hint' },
+      `Date not known yet: ${yearOnly.map((p) => `${p.name} (born ${p.birth_year})`).join(', ')}.`),
     missing.length > 0 && h('p', { className: 'hint' }, `No birthday set yet: ${missing.map((p) => p.name).join(', ')}.`));
 }
+
+// Anniversaries: "25 years in 108 days"; just the countdown when the first year is unknown.
+const eventCountdown = (n, years) => {
+  const when = n === 0 ? 'today 🎉' : n === 1 ? 'tomorrow' : `in ${n} days`;
+  const text = !(years >= 1) ? when : `${years} year${years === 1 ? '' : 's'} ${when}`;
+  return text[0].toUpperCase() + text.slice(1);
+};
 
 // ── Admin: everything, spoilers included ────────────────────────────────
 
@@ -629,8 +679,9 @@ function adminView() {
         h('button', { className: 'quiet', onclick: () => rename(p) }, 'Rename'),
         confirmButton('New link', () => newLink(p)),  // old link stops working
         // Removing a person also deletes their list, ideas and claims.
-        p.id !== me.id && confirmButton('Remove', () => run(db.from('members').delete().eq('id', p.id), `Removed ${p.name}`), 'quiet danger'))))),
+        p.id !== me.id && confirmButton('Remove', () => run(db.from('members').delete().eq('id', p.id)), 'quiet danger'))))),
     addPersonForm()),
+    part(adminEvents()),
     part(adminList()),
     part(securityLog()),
     part(h('h3', {}, 'Backup'),
@@ -648,7 +699,6 @@ function downloadBackup() {
   });
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  say('Backup downloaded');
 }
 
 // ── Security log: honeypots, wrong links, admin probes, unknown addresses ──
@@ -681,7 +731,7 @@ function securityLog() {
     incidents.length > 0 && h('details', { open: fresh > 0 },
       h('summary', {}, 'Show details'),
       h('ul', { className: 'incidents' }, incidents.map(row)),
-      confirmButton('Clear log', () => run(db.from('incidents').delete().gte('id', 0).select('id'), 'Security log cleared'), 'quiet danger')));
+      confirmButton('Clear log', () => run(db.from('incidents').delete().gte('id', 0).select('id')), 'quiet danger')));
 }
 
 // One person's full list at a time. Starts on nobody, so spoilers only show when you pick someone.
@@ -716,14 +766,44 @@ function addPersonForm() {
   form.onsubmit = (e) => {
     e.preventDefault();
     const name = new FormData(form).get('name').trim();
-    if (name) run(db.from('members').insert({ name }), `Added ${name}. Now share their link.`);
+    if (name) run(db.from('members').insert({ name }));
   };
   return form;
 }
 
+// Other celebratory dates: shown in a dropdown under the Birthdays list, with their own colour on the calendar.
+function adminEvents() {
+  const date = birthdayFields(null, 'Date');
+  const form = h('form', { className: 'row' },
+    h('label', {}, 'What', h('input', { name: 'title', required: true, maxLength: 80, placeholder: "e.g. Mum & Dad's anniversary" })),
+    h('div', { className: 'bday-field' }, h('span', {}, 'Date (or just a year)'), date),
+    h('button', { type: 'submit' }, 'Add'));
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    const title = new FormData(form).get('title').trim(), when = date.read();
+    if (!when) return say(CEL_HELP);
+    const { birthday: d, birth_year: y } = bdaySave(when); // same split as birthdays: a lone year goes in `year`
+    if (title) run(db.from('celebrations').insert({ title, date: d, year: y }));
+  };
+  return h('div', {},
+    h('h3', {}, 'Other celebratory dates'),
+    h('ul', {}, events.map((e) => h('li', { className: 'card person-row' },
+      h('strong', {}, e.name),
+      adminEventDate(e),
+      h('div', { className: 'row' },
+        h('button', { className: 'quiet', onclick: () => renameEvent(e) }, 'Rename'),
+        confirmButton('Remove', () => run(db.from('celebrations').delete().eq('id', e.dbId)), 'quiet danger'))))),
+    form);
+}
+
+function renameEvent(e) {
+  const title = prompt(`New name for ${e.name}`, e.name)?.trim();
+  if (title && title !== e.name) run(db.from('celebrations').update({ title }).eq('id', e.dbId));
+}
+
 function rename(p) {
   const name = prompt(`New name for ${p.name}`, p.name)?.trim();
-  if (name) run(db.from('members').update({ name }).eq('id', p.id), 'Renamed');
+  if (name) run(db.from('members').update({ name }).eq('id', p.id));
 }
 
 async function newLink(p) {
@@ -733,13 +813,12 @@ async function newLink(p) {
     localStorage.setItem('familyKey', data);
     return location.reload();
   }
-  say(`New link made for ${p.name}. Share it with them.`);
   load();
 }
 
 async function copy(text) {
-  await navigator.clipboard.writeText(text);
-  say('Link copied');
+  try { await navigator.clipboard.writeText(text); }
+  catch { say("Couldn't copy the link. Use Share instead, or copy it from the Backup file."); }
 }
 
 load();

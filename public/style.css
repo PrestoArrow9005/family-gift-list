@@ -118,7 +118,7 @@ ul { list-style: none; margin: 0; padding: 0; }
 a { color: var(--green); }
 
 .person-row { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .75rem; padding: .4rem .75rem; margin: .35rem 0; }
-.person-row strong { flex: 1 1 6rem; }
+.person-row strong { flex: 1 1 6rem; font-weight: normal; }
 .person-row .row { margin: 0; gap: .35rem; }
 .person-row button, .item button { min-height: 2rem; padding: .2rem .6rem; font-size: .85rem; }
 
@@ -184,6 +184,7 @@ button.icon.confirming { background: var(--red); border-color: var(--red); color
 .bday-row > :nth-child(3) { text-align: right; }
 @media (max-width: 30rem) { .bday-row { grid-template-columns: minmax(0, 1fr) 3.6rem 9.2rem; gap: .5rem; font-size: .9rem; } }
 .bday-row.me { border-color: var(--green); border-width: 2px; }
+.bday-row strong { font-weight: normal; }
 .soon { color: var(--green); font-weight: 600; }
 /* Calendar: Jan–Dec rows, 31 fixed columns so day N always lines up under day N. */
 .dots { --cell: clamp(7px, 2.05vw, 16px); /* fits a 375px phone with the page margin */ display: grid; gap: 4px; margin: .5rem 0 1rem; }
@@ -206,6 +207,10 @@ button.icon.confirming { background: var(--red); border-color: var(--red); color
   background: var(--green); color: var(--on-accent); font-size: calc(var(--cell) * .6); font-weight: 700; line-height: 1;
 }
 .dot.bday.mine { background: var(--red); }
+/* Other celebratory dates (anniversaries etc.): purple dots, and a dropdown under the birthday list. */
+.dot.bday.event { background: #7b4bb7; color: #fff; }
+details.events { margin: .25rem 0 .75rem; }
+details.events > ul { margin-top: 0; }
 @media (max-width: 30rem) { .dot.bday { transform: scale(1.5); } } /* initials stay readable on phones */
 /* Today: a gold dot with a soft pulsing glow. */
 .dot.today {
