@@ -1,0 +1,329 @@
+:root {
+  --red: #b3261e;
+  --green: #1b5e20;
+  --gold: #f2b705;
+  --bg: #fbf7f0;
+  --card: #fff;
+  --ink: #1d1b16;
+  --muted: #5f5a50;
+  --line: #e2dacb;
+  --on-accent: #fff;      /* text on green/red buttons */
+  --field: #fff;
+  --field-line: #b9b0a0;
+  --tag: #6b4b00;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;     /* native controls (dropdowns, scrollbars) go dark too */
+  --red: #ff8a80;
+  --green: #81c784;
+  --bg: #15130f;
+  --card: #211e18;
+  --ink: #f2ede3;
+  --muted: #b3ab9c;
+  --line: #3a352b;
+  --on-accent: #10210f;
+  --field: #15130f;
+  --field-line: #5a5346;
+  --tag: #e8c26a;
+}
+
+/* Outside 31 Oct – 26 Dec: a plain blue-grey theme. (--green is the accent, --red stays the danger colour.) */
+:root[data-season="normal"] {
+  --green: #2f5d9e;
+  --red: #b3261e;
+  --bg: #f6f7f9;
+  --card: #fff;
+  --ink: #1c1d21;
+  --muted: #5b5f69;
+  --line: #e0e3e9;
+  --title: #1c1d21;
+}
+:root[data-season="normal"][data-theme="dark"] {
+  --green: #8ab4f8;
+  --red: #f28b82;
+  --bg: #121316;
+  --card: #1d1f24;
+  --ink: #eceef2;
+  --muted: #a9adb6;
+  --line: #33363d;
+  --on-accent: #0d1b2e;
+  --field: #121316;
+  --field-line: #4a4e57;
+  --title: #eceef2;
+}
+h1::before { content: "🎁 "; }
+:root[data-season="festive"] h1::before { content: "🎄 "; } /* 31 Oct – 26 Dec */
+
+body { margin: 0 auto; max-width: 42rem; padding: 1rem 1rem 5rem; }
+header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 1rem; }
+h1 { color: var(--title, var(--red)); font-size: 1.5rem; margin: .5rem 0; }
+h2 { margin: 1rem 0 .5rem; }
+h4 { margin: 1.5rem 0 0; }
+
+#me { position: relative; margin-left: auto; }  /* stays right-aligned even when it wraps under the title on phones */
+.menu-panel {
+  position: absolute; right: 0; top: calc(100% + .4rem); z-index: 10;
+  display: grid; gap: .75rem; width: 15rem; max-width: 85vw; padding: .75rem;
+  background: var(--card); border: 1px solid var(--line); border-radius: .75rem;
+  box-shadow: 0 8px 24px rgb(0 0 0 / .2);
+}
+.menu-panel[hidden] { display: none; }
+/* System / Dark / Light: one joined row of three, the chosen one filled in. */
+.theme-switch { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--green); border-radius: .5rem; overflow: hidden; }
+.theme-switch button { min-height: 2.25rem; padding: .25rem; border: 0; border-radius: 0; font-size: .85rem; background: transparent; color: var(--green); }
+.theme-switch button + button { border-left: 1px solid var(--green); }
+.theme-switch button[aria-pressed="true"] { background: var(--green); color: var(--on-accent); }
+.menu-panel form { display: grid; gap: .5rem; padding-top: .75rem; border-top: 1px solid var(--line); }
+
+nav { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0; }
+
+button {
+  font: inherit;
+  min-height: 2.5rem;
+  padding: .4rem .9rem;
+  border: 1px solid var(--green);
+  border-radius: .5rem;
+  background: var(--green);
+  color: var(--on-accent);
+  cursor: pointer;
+}
+button.quiet { background: transparent; color: var(--green); }
+button.danger { color: var(--red); border-color: var(--red); }
+button.confirming { background: var(--red); border-color: var(--red); color: var(--on-accent); }
+.tab { background: var(--card); color: var(--ink); border-color: var(--line); }
+.tab.on { background: var(--green); color: var(--on-accent); border-color: var(--green); }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+ul { list-style: none; margin: 0; padding: 0; }
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: .75rem;
+  padding: .75rem 1rem;
+  margin: .75rem 0;
+}
+.card h3 { margin: 0 0 .25rem; font-size: 1.1rem; overflow-wrap: anywhere; white-space: pre-line; }
+.card p { margin: .35rem 0; }
+.ext { font-size: .85em; text-decoration: none; display: inline-block; }
+
+.meta, .hint, .taken { color: var(--muted); }
+.meta { font-size: .85rem; }
+.tag { color: var(--tag); }
+.yours { color: var(--green); font-weight: 600; }
+.warn { color: var(--red); font-weight: 600; }
+.row { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; margin-top: .5rem; }
+a { color: var(--green); }
+
+.person-row { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .75rem; padding: .4rem .75rem; margin: .35rem 0; }
+.person-row strong { flex: 1 1 6rem; }
+.person-row .row { margin: 0; gap: .35rem; }
+.person-row button, .item button { min-height: 2rem; padding: .2rem .6rem; font-size: .85rem; }
+
+/* A list is one note: a single box of bullet rows split by thin lines. Details left, status + buttons right. */
+.notes { background: var(--card); border: 1px solid var(--line); border-radius: .75rem; padding: .15rem .9rem; margin: .75rem 0; }
+.notes:empty { display: none; }
+.person .notes { margin-bottom: .2rem; }   /* "Add a secret idea" sits just under the list */
+.person .notes + details > summary { padding-top: .25rem; }
+.notes > li + li { border-top: 1px solid var(--line); }
+.notes > li:has(.item-form) { padding: .6rem 0; }
+.item { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem 1rem; padding: .5rem 0 .5rem 1.1rem; }
+.item h3::before { content: "•"; display: inline-block; width: 1.1rem; margin-left: -1.1rem; color: var(--green); }
+/* My list: title and "Added…" on one line, tighter rows. */
+.notes.compact .item { padding-block: .3rem; gap: .25rem .75rem; }
+.notes.compact .info { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .6rem; }
+.notes.compact .info p { margin: 0; }
+/* Small borderless ✎ / ✕ buttons; ✕ widens into the red "Confirm?" on first tap. */
+button.icon { min-height: 2rem; min-width: 2rem; padding: 0 .4rem; background: transparent; border-color: transparent; color: var(--muted); font-size: 1rem; }
+button.icon:hover { color: var(--ink); border-color: var(--line); }
+button.icon.confirming { background: var(--red); border-color: var(--red); color: var(--on-accent); font-size: .85rem; }
+.item .row:has(.icon) { gap: 0; }
+.item .info { flex: 1 1 9rem; min-width: 0; }
+.item h3 { margin: 0; font-size: 1rem; font-weight: 400; }
+.item .info p { margin: .15rem 0 0; }
+.item .tag, .item .warn { font-size: .85rem; }
+.item .side { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .35rem .5rem; }
+.item .side p, .item .row { margin: 0; }
+.item .row { gap: .35rem; }
+@media (max-width: 30rem) { .item .side { justify-content: flex-start; } }
+
+/* Birthday: Day / Month / Year (optional) */
+.bday-field { display: grid; gap: .25rem; font-size: .9rem; color: var(--muted); }
+/* One joined field: Day | Month | Year, thin dividers, no native arrows or spinners. */
+.bday-fields {
+  display: inline-flex; align-items: stretch; overflow: hidden;
+  background: var(--field); border: 1px solid var(--field-line); border-radius: .5rem;
+}
+.bday-fields:focus-within { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
+.bday-fields select, .bday-fields input {
+  appearance: none; -webkit-appearance: none; -moz-appearance: textfield;
+  font: inherit; color: var(--ink); background: transparent; border: 0; border-radius: 0; margin: 0;
+  padding: .5rem .55rem; min-width: 0; text-align: center; text-align-last: center; cursor: pointer;
+}
+.bday-fields > :is(select, input) + :is(select, input) { border-left: 1px solid var(--field-line); }
+.bday-fields :focus-visible { outline: none; background: color-mix(in srgb, var(--gold) 18%, transparent); }
+.bday-fields input { cursor: text; }
+.bday-fields input::-webkit-inner-spin-button, .bday-fields input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.bday-fields select:has(option[value=""]:checked), .bday-fields input::placeholder { color: var(--muted); }
+.bday-fields select option { color: var(--ink); background: var(--card); }
+/* Name menu: fills the panel width. */
+.menu-panel .bday-fields { display: flex; }
+.menu-panel .bday-fields > * { flex: 1 1 0; }
+/* Admin rows: same height as the buttons beside them. */
+.person-row .bday { font-size: .85rem; }
+.person-row .bday select, .person-row .bday input { padding: .35rem .45rem; }
+.person-row .bday input { width: 3.6rem; }
+.person-row strong { flex-basis: 4.5rem; }
+
+/* Birthdays */
+/* Three fixed columns (name | date | countdown) so dates line up even when a countdown is shorter. */
+.bday-row { display: grid; grid-template-columns: minmax(0, 1fr) 4.5rem 10.5rem; align-items: center; gap: .75rem; padding: .5rem .8rem; margin: .4rem 0; }
+.bday-row > :nth-child(2) { text-align: center; }
+.bday-row > :nth-child(3) { text-align: right; }
+@media (max-width: 30rem) { .bday-row { grid-template-columns: minmax(0, 1fr) 3.6rem 9.2rem; gap: .5rem; font-size: .9rem; } }
+.bday-row.me { border-color: var(--green); border-width: 2px; }
+.soon { color: var(--green); font-weight: 600; }
+/* Calendar: Jan–Dec rows, 31 fixed columns so day N always lines up under day N. */
+.dots { --cell: clamp(7px, 2.05vw, 16px); /* fits a 375px phone with the page margin */ display: grid; gap: 4px; margin: .5rem 0 1rem; }
+.dot-row { display: grid; grid-template-columns: 2.4rem 1fr; align-items: center; }
+.dot-month { font-size: .8rem; color: var(--muted); }
+.dot-days { display: grid; grid-template-columns: repeat(31, var(--cell)); gap: 2px; align-items: center; justify-items: center; }
+.dot { width: calc(var(--cell) * .7); height: calc(var(--cell) * .7); border-radius: 50%; background: var(--line); }
+.dot.past { opacity: .45; }
+/* Day numbers 1–31 above the grid; phones only have room for every fifth. */
+.dot-axis .axis { font-size: calc(var(--cell) * .62); line-height: 1; color: var(--muted); font-variant-numeric: tabular-nums; }
+@media (max-width: 30rem) { .dot-axis .axis:not(.key) { visibility: hidden; } .dot-axis .axis { font-size: .55rem; } }
+
+/* Tap a birthday row or dot: both light up. */
+.bday-row, .dot.bday { cursor: pointer; }
+.bday-row.selected { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
+.dot.bday.selected { opacity: 1; outline: 2px solid var(--gold); outline-offset: 2px; z-index: 3; }
+.dot.bday {
+  position: relative; z-index: 1; display: grid; place-items: center;
+  width: var(--cell); height: var(--cell);
+  background: var(--green); color: var(--on-accent); font-size: calc(var(--cell) * .6); font-weight: 700; line-height: 1;
+}
+.dot.bday.mine { background: var(--red); }
+@media (max-width: 30rem) { .dot.bday { transform: scale(1.5); } } /* initials stay readable on phones */
+/* Today: a gold dot with a soft pulsing glow. */
+.dot.today {
+  position: relative; z-index: 2; opacity: 1;
+  width: var(--cell); height: var(--cell); background: var(--gold);
+  animation: today-glow 2.4s ease-in-out infinite;
+}
+@keyframes today-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(242 183 5 / .65), 0 0 4px 1px rgb(242 183 5 / .5); }
+  50%      { box-shadow: 0 0 0 5px rgb(242 183 5 / 0), 0 0 12px 4px rgb(242 183 5 / .45); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dot.today { animation: none; box-shadow: 0 0 0 3px rgb(242 183 5 / .45), 0 0 10px 3px rgb(242 183 5 / .35); }
+}
+
+/* New gift: the bullet becomes a pulsing gold dot until it has been on screen for 8 seconds. */
+.item.new h3::before {
+  content: ""; width: .6rem; height: .6rem; margin: 0 .5rem .15rem -1.1rem; vertical-align: middle;
+  border-radius: 50%; background: var(--gold); animation: today-glow 2.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) { .item.new h3::before { animation: none; box-shadow: 0 0 6px 2px rgb(242 183 5 / .5); } }
+.badge {
+  display: inline-block; min-width: 1.1rem; margin-left: .35rem; padding: 0 .35rem; border-radius: 1rem;
+  background: var(--gold); color: #1d1b16; font-size: .75rem; font-weight: 700; line-height: 1.1rem; text-align: center;
+}
+
+/* Name chips: jump to a list, or pick an empty list to add an idea to. */
+.jump, .empty-line { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.jump { margin: .75rem 0 0; }
+button.chip { min-height: 2rem; padding: .15rem .7rem; border-radius: 1rem; font-size: .9rem; background: var(--card); color: var(--ink); border-color: var(--line); }
+button.chip.on { background: var(--green); color: var(--on-accent); border-color: var(--green); }
+.empty-line { margin: .9rem 0 .25rem; }
+#no-gifts .item-form { margin-bottom: .5rem; }
+
+/* Birthday coming up: a tappable banner that opens their list. */
+.nudges { display: grid; gap: .4rem; margin: .75rem 0; }
+button.nudge {
+  width: 100%; text-align: left; font-size: .95rem; line-height: 1.4;
+  background: var(--card); color: var(--ink); border: 1px solid var(--gold); box-shadow: inset 4px 0 0 var(--gold);
+}
+
+.person + .person { border-top: 2px solid var(--line); margin-top: 1.25rem; }
+.person h2 { font-size: 1.2rem; margin: .9rem 0 .25rem; }
+summary { cursor: pointer; color: var(--green); font-weight: 600; padding: .5rem 0; }
+
+.item-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); /* one line when wide, stacked on phones */
+  align-items: start;
+  gap: .6rem;
+  background: var(--card);
+  border: 1px dashed var(--line);
+  border-radius: .75rem;
+  padding: .75rem;
+}
+.item-form .row { margin: 0; align-self: end; }
+/* Both fields the same height; the button sits centred beside them (when they share one line). */
+.item-form textarea, .item-form input { box-sizing: border-box; min-height: 3.75rem; }
+.item-form .row { min-height: 3.75rem; align-items: center; }
+@media (max-width: 42rem) { .item-form .row { min-height: 0; } }
+label { display: grid; gap: .25rem; font-size: .9rem; color: var(--muted); }
+.pick { display: flex; align-items: center; gap: .5rem; margin: 1.25rem 0 .5rem; font-size: 1rem; color: var(--ink); font-weight: 600; }
+.pick select { font: inherit; font-weight: 400; padding: .4rem .5rem; border: 1px solid var(--field-line); border-radius: .5rem; color: var(--ink); background: var(--field); min-width: 10rem; }
+
+input, textarea {
+  font: inherit;
+  resize: vertical;
+  padding: .5rem;
+  border: 1px solid var(--field-line);
+  border-radius: .5rem;
+  color: var(--ink);
+  background: var(--field);
+}
+
+.oops { margin-top: 1.5rem; padding: 1.25rem; }
+.oops h2 { margin-top: 0; }
+.oops a { display: inline-block; margin-top: .5rem; font-weight: 600; }
+
+#msg {
+  position: fixed;
+  bottom: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 90vw;
+  margin: 0;
+  padding: .6rem 1.1rem;
+  border-radius: 2rem;
+  background: var(--ink);
+  color: var(--bg);
+}
+#msg:empty { display: none; }
+
+/* Honeypot link: never shown, never focusable; only link-following scrapers find it. */
+.trap { display: none; }
+
+/* Admin security log */
+.security h3 { margin-top: 0; }
+.incidents { display: grid; gap: .4rem; margin: .5rem 0 .75rem; }
+.incident { border-left: 4px solid var(--line); padding: .35rem .6rem; background: var(--bg); border-radius: .35rem; }
+.incident.high { border-left-color: var(--red); }
+.incident.medium { border-left-color: var(--gold); }
+.incident.new { box-shadow: 0 0 0 1px var(--gold); }
+.incident p { margin: .1rem 0; overflow-wrap: anywhere; }
+.incident .ua { font-size: .75rem; }
+.badge.alert { background: var(--red); color: var(--on-accent); }
+
+/* Admin page: a grey line between People, Show list for, Security log and Backup. */
+.admin-part + .admin-part { border-top: 2px solid var(--line); margin-top: 1.25rem; padding-top: .25rem; }
+.admin-part > .security:first-child { margin-top: 1.25rem; }
+
+/* "Taken by …": looks like text, opens the claim popup. */
+button.link { min-height: 0; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; text-underline-offset: 3px; }
+button.link:hover, button.link:focus-visible { color: var(--ink); text-decoration: underline; }
+.claim-dialog {
+  max-width: min(26rem, 90vw); padding: 1rem 1.25rem; border: 1px solid var(--line); border-radius: .75rem;
+  background: var(--card); color: var(--ink); box-shadow: 0 12px 32px rgb(0 0 0 / .35);
+}
+.claim-dialog::backdrop { background: rgb(0 0 0 / .5); }
+.claim-dialog h3 { margin: 0 0 .5rem; overflow-wrap: anywhere; }
+.claim-dialog p { margin: .35rem 0; }
+.claim-dialog .row { margin-top: .9rem; }

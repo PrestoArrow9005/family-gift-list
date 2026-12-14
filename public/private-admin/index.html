@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Admin sign in · Family Gift List</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
+  <script src="/theme.js"></script>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/private-admin/trap.js"></script>
+</head>
+<body>
+  <!-- Honeypot. The real site has no admin login: visits and attempts here go to the admin's security log. -->
+  <header><h1>Family Gift List</h1></header>
+  <main id="app">
+    <section class="card oops">
+      <h2>Admin sign in</h2>
+      <form class="item-form">
+        <label>Username <input name="username" autocomplete="off" required></label>
+        <label>Password <input name="password" type="password" autocomplete="off" required></label>
+        <div class="row"><button type="submit">Sign in</button></div>
+      </form>
+      <p id="err" class="warn" hidden>Invalid username or password.</p>
+    </section>
+  </main>
+</body>
+</html>
