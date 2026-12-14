@@ -254,6 +254,14 @@ button.nudge {
 
 .person + .person { border-top: 2px solid var(--line); margin-top: 1.25rem; }
 .person h2 { font-size: 1.2rem; margin: .9rem 0 .25rem; }
+/* Tap a name on Others' lists to fold that list away (remembered on this device). */
+.person h2 button.fold { all: unset; cursor: pointer; display: inline-flex; align-items: baseline; gap: .4rem; border-radius: .3rem; }
+.person h2 button.fold:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.fold .arrow { display: inline-block; width: 1rem; color: var(--green); transition: transform .15s; }
+.fold .count { font-size: .85rem; font-weight: normal; }
+.person.folded .arrow { transform: rotate(-90deg); }
+.person.folded .list-body { display: none; }
+@media (prefers-reduced-motion: reduce) { .fold .arrow { transition: none; } }
 summary { cursor: pointer; color: var(--green); font-weight: 600; padding: .5rem 0; }
 
 .item-form {

@@ -361,7 +361,7 @@ function othersLists() {
     })),
     full.map((p) => theirList(p.id)),
     empty.length > 0 && h('section', { className: 'person', id: 'no-gifts' },
-      h('p', { className: 'empty-line' }, h('strong', {}, 'No gifts yet:'), ...empty.map((p) => h('button', {
+      h('p', { className: 'empty-line' }, h('strong', {}, 'No list yet:'), ...empty.map((p) => h('button', {
         className: p.id === ideaFor ? 'chip on' : 'chip', ariaExpanded: String(p.id === ideaFor),
         onclick: () => { ideaFor = ideaFor === p.id ? null : p.id; render(); },
       }, p.name))),
@@ -375,6 +375,7 @@ function othersLists() {
 function showList(id) {
   const empty = !items.some((i) => i.owner_id === id);
   if (empty) ideaFor = id;
+  if (!empty) setFolded(id, false, document.getElementById(`list-${id}`)); // jumping to a list opens it
   if (tab !== 'others' || empty) goTo('others');
   document.getElementById(empty ? 'no-gifts' : `list-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
@@ -398,17 +399,33 @@ function birthdayNudges() {
   }));
 }
 
+// Lists folded away on Others' lists, remembered on this device. Open by default.
+const folded = new Set(JSON.parse(localStorage.getItem('foldedLists') || '[]'));
+function setFolded(id, fold, section) {
+  if (fold) folded.add(id); else folded.delete(id);
+  localStorage.setItem('foldedLists', JSON.stringify([...folded]));
+  section?.classList.toggle('folded', fold);
+  section?.querySelector('.fold')?.setAttribute('aria-expanded', String(!fold));
+}
+
 function theirList(id) {
   const who = nameOf(id);
   const list = items.filter((i) => i.owner_id === id);
-  return h('section', { className: 'person', id: `list-${id}` },
-    h('h2', {}, `${who}'s list`),
+  const open = !folded.has(id);
+  const section = h('section', { className: open ? 'person' : 'person folded', id: `list-${id}` },
+    h('h2', {}, h('button', {
+      className: 'fold', ariaExpanded: String(open),
+      onclick: () => setFolded(id, !folded.has(id), section),
+    }, h('span', { className: 'arrow', ariaHidden: 'true' }, '▾'), `${who}'s list`,
+    h('span', { className: 'meta count' }, ` (${list.length})`))),
+    h('div', { className: 'list-body', id: `list-body-${id}` },
     h('ul', { className: 'notes' }, list.map((i) => itemCard(i, ...giftStatus(i, who)))),
     !list.length && h('p', { className: 'hint' }, `${who} hasn't added anything yet.`),
     h('details', {},
       h('summary', {}, `Add a secret idea for ${who}`),
       h('p', { className: 'hint' }, `Everyone except ${who} will see it.`),
-      itemForm('Add idea', (v) => run(db.from('items').insert({ ...v, owner_id: id })))));
+      itemForm('Add idea', (v) => run(db.from('items').insert({ ...v, owner_id: id }))))));
+  return section;
 }
 
 // Two people tapping "I'll get this" at once: the database keeps one claim per gift, so the second

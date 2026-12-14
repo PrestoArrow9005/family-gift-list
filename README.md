@@ -181,7 +181,7 @@ New versions are listed on this project's **Releases** page. To update a site yo
    from the zip's `public` folder except `config.js`, and **Commit changes**. Render updates the site by itself.
 2. **Database:** if the release has an `upgrade-….sql` file, paste it into Supabase → **SQL Editor** → **Run**, once.
    - **v1.0 → v1.1:** run `supabase/upgrade-1.1.sql`.
-   - **v1.1 → v1.2:** no database step, just the website files.
+   - **v1.1 → v1.2 → v1.3:** no database step, just the website files.
 
 Do the database step first if there is one: the new website expects it.
 
