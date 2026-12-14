@@ -594,7 +594,7 @@ function birthdaysView() {
   const soonest = [...withBday].sort((a, b) => a.days - b.days || a.name.localeCompare(b.name));
   const missing = people.filter((p) => !p.birthday && !p.birth_year);
   const yearOnly = people.filter((p) => !p.birthday && p.birth_year);
-  const undated = events.filter((e) => !e.birthday); // year only: listed, but no countdown or dot
+  const undated = events.filter((e) => !e.birthday); // year only: listed after the dated ones, no countdown or dot
   const dated = events.filter((e) => e.birthday).map((e) => ({ ...e, days: daysUntil(e.birthday, today) }))
     .sort((a, b) => a.days - b.days || a.name.localeCompare(b.name));
 
@@ -632,9 +632,10 @@ function birthdaysView() {
     h('ul', {}, soonest.map(row)),
     h('details', { className: 'events', open: eventsOpen, ontoggle: (e) => { eventsOpen = e.target.open; } },
       h('summary', {}, `Other celebratory dates${events.length ? ` (${events.length})` : ''}`),
-      dated.length > 0 && h('ul', {}, dated.map(row)),
-      undated.length > 0 && h('p', { className: 'hint' },
-        `Date not known yet: ${undated.map((e) => `${e.name} (${e.year})`).join(', ')}.`),
+      events.length > 0 && h('ul', {}, dated.map(row),
+        // Year only: same row, no countdown, and not tappable (there's no calendar dot to light up).
+        undated.map((e) => h('li', { className: 'card bday-row' },
+          h('strong', {}, e.name), h('span', { className: 'meta' }, String(e.year)), h('span', { className: 'meta' }, 'Day not known')))),
       !events.length && h('p', { className: 'hint' }, me.is_admin ? 'None yet. Add anniversaries and other dates in Admin.' : 'None yet.')),
     h('h3', {}, String(year)),
     h('div', { className: 'dots', ariaLabel: `Calendar of ${year} with birthdays marked; today is highlighted` },

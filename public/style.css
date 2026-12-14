@@ -198,7 +198,7 @@ button.icon.confirming { background: var(--red); border-color: var(--red); color
 @media (max-width: 30rem) { .dot-axis .axis:not(.key) { visibility: hidden; } .dot-axis .axis { font-size: .55rem; } }
 
 /* Tap a birthday row or dot: both light up. */
-.bday-row, .dot.bday { cursor: pointer; }
+.bday-row[role="button"], .dot.bday { cursor: pointer; } /* year-only rows can't be tapped */
 .bday-row.selected { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
 .dot.bday.selected { opacity: 1; outline: 2px solid var(--gold); outline-offset: 2px; z-index: 3; }
 .dot.bday {
