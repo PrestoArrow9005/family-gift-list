@@ -354,7 +354,7 @@ function othersLists() {
   if (!empty.some((p) => p.id === ideaFor)) ideaFor = null;
   return h('div', {},
     birthdayNudges(),
-    full.length > 1 && h('nav', { className: 'jump', ariaLabel: 'Jump to a list' }, others.map((p) => {
+    full.length > 1 && h('nav', { className: 'jump', ariaLabel: 'Jump to a list' }, full.map((p) => {
       const fresh = items.filter((i) => i.owner_id === p.id && isNew(i)).length;
       return h('button', { className: 'chip', id: `chip-${p.id}`, onclick: () => showList(p.id) },
         p.name, fresh > 0 && h('span', { className: 'badge', ariaLabel: `${fresh} new` }, 'new'));
@@ -648,7 +648,8 @@ function birthdaysView() {
     !mine && h('p', { className: 'hint' }, 'Add your own birthday from the menu under your name (top right).'),
     h('ul', {}, soonest.map(row)),
     h('details', { className: 'events', open: eventsOpen, ontoggle: (e) => { eventsOpen = e.target.open; } },
-      h('summary', {}, `Other celebratory dates${events.length ? ` (${events.length})` : ''}`),
+      // A purple dot was tapped while this is closed: light up the button so people know where the date is listed.
+      h('summary', { className: !eventsOpen && events.some((e) => picked.includes(e.id)) ? 'nudge' : '' }, `Other celebratory dates${events.length ? ` (${events.length})` : ''}`),
       events.length > 0 && h('ul', {}, dated.map(row),
         // Year only: same row, no countdown, and not tappable (there's no calendar dot to light up).
         undated.map((e) => h('li', { className: 'card bday-row' },

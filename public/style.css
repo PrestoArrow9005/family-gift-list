@@ -187,12 +187,14 @@ button.icon.confirming { background: var(--red); border-color: var(--red); color
 .bday-row strong { font-weight: normal; }
 .soon { color: var(--green); font-weight: 600; }
 /* Calendar: Jan–Dec rows, 31 fixed columns so day N always lines up under day N. */
-.dots { --cell: clamp(7px, 2.05vw, 16px); /* fits a 375px phone with the page margin */ display: grid; gap: 4px; margin: .5rem 0 1rem; }
-.dot-row { display: grid; grid-template-columns: 2.4rem 1fr; align-items: center; }
+.dots { container-type: inline-size; display: grid; gap: 4px; margin: .5rem 0 1rem; }
+.dot-row { display: grid; grid-template-columns: 2.4rem 1fr; align-items: center;
+  --cell: calc((100cqw - 2.4rem - 60px) / 31); } /* 31 days + 30 gaps of 2px fill the same width as the rows above */
 .dot-month { font-size: .8rem; color: var(--muted); }
 .dot-days { display: grid; grid-template-columns: repeat(31, var(--cell)); gap: 2px; align-items: center; justify-items: center; }
-.dot { width: calc(var(--cell) * .7); height: calc(var(--cell) * .7); border-radius: 50%; background: var(--line); }
-.dot.past { opacity: .45; }
+.dot { width: calc(var(--cell) * .7); height: calc(var(--cell) * .7); border-radius: 50%; background: color-mix(in srgb, var(--muted) 55%, var(--line)); } /* plain days: darker than the border colour so the grid reads clearly */
+.dot.past { opacity: .7; }
+.dot.past:not(.bday) { opacity: .35; } /* plain days already gone fade the most */
 /* Day numbers 1–31 above the grid; phones only have room for every fifth. */
 .dot-axis .axis { font-size: calc(var(--cell) * .62); line-height: 1; color: var(--muted); font-variant-numeric: tabular-nums; }
 @media (max-width: 30rem) { .dot-axis .axis:not(.key) { visibility: hidden; } .dot-axis .axis { font-size: .55rem; } }
@@ -211,6 +213,9 @@ button.icon.confirming { background: var(--red); border-color: var(--red); color
 .dot.bday.event { background: #7b4bb7; color: #fff; }
 details.events { margin: .25rem 0 .75rem; }
 details.events > ul { margin-top: 0; }
+details.events > summary.nudge { border-radius: .4rem; outline: 2px solid #7b4bb7; outline-offset: 2px; animation: event-glow 1.6s ease-in-out infinite; }
+@keyframes event-glow { 50% { box-shadow: 0 0 10px 3px rgb(123 75 183 / .5); } }
+@media (prefers-reduced-motion: reduce) { details.events > summary.nudge { animation: none; box-shadow: 0 0 8px 2px rgb(123 75 183 / .45); } }
 @media (max-width: 30rem) { .dot.bday { transform: scale(1.5); } } /* initials stay readable on phones */
 /* Today: a gold dot with a soft pulsing glow. */
 .dot.today {
